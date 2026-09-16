@@ -12,6 +12,8 @@ on the next publish.
 3. Keep secrets, tokens, companion-overlay internals, and memory-vault rules
    out of the file.
 4. From this clone, run `python3 scripts/publish.py --commit --push`.
+   `./install.sh --watch` installs a user service that does this when
+   `SKILL.md` files change.
 
 Never-publish names: `shared-memory`, `zephyr-local`. Vendor trees under
 `/usr/share/` are skipped even when marked public.
