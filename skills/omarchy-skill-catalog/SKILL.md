@@ -76,9 +76,9 @@ python3 scripts/publish.py --commit --push
 what would change. The script refuses to write if sanitizing leaves home
 directories, private keys, or token patterns in the output.
 
-A systemd user path unit (`./install.sh --watch`) republishes when opted-in
-source skills change. If the watcher is not installed, running the publisher
-from this skill is the update.
+A systemd user watcher (`./install.sh --watch`) republishes when opted-in
+`SKILL.md` files change. If the watcher is not installed, running the
+publisher from this skill is the update.
 
 After a successful publish, record the public repo path and which skills
 changed in the session note. Do not claim a GitHub push succeeded without

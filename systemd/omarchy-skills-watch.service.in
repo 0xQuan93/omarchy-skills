@@ -1,0 +1,15 @@
+[Unit]
+Description=Watch local agent skills and refresh the public Omarchy catalog
+After=default.target
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=/usr/bin/bash @REPO@/scripts/watch.sh
+Restart=on-failure
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=default.target

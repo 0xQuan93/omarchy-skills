@@ -82,9 +82,9 @@ To republish whenever a source skill changes:
 ./install.sh --watch --no-link
 ```
 
-That installs a systemd user path unit watching `~/Work/Agent-Memory/skills`
-and `~/Work/.grok/skills`. Agents that create a new reusable Omarchy skill
-should set `catalog: public` and run the publisher; the watcher is the
-fallback.
+That installs a systemd user watcher on `SKILL.md` files under
+`~/Work/Agent-Memory/skills`, `~/Work/.grok/skills`, and `~/.agents/skills`.
+Agents that create a new reusable Omarchy skill should set `catalog: public`
+and run the publisher; the watcher is the automatic fallback.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

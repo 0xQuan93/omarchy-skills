@@ -1,6 +1,6 @@
 {
   "repository": "omarchy-skills",
-  "generated": "2026-09-16T07:39:33Z",
+  "generated": "2026-09-16T07:41:53Z",
   "skills": [
     {
       "name": "local-data-art",
@@ -24,7 +24,7 @@
       "path": "skills/omarchy-skill-catalog/SKILL.md",
       "added": "2026-09-16",
       "updated": "2026-09-16",
-      "sha256": "ca6acc093b6eb2b3475a739b2e9f6485309428fd6cbd02fa4cd86475aaff1855"
+      "sha256": "959e744e5ae7ad8d3dde6aede75e764eb5413a55ee7c44983090d296e01d3166"
     }
   ]
 }

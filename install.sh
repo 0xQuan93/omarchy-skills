@@ -18,8 +18,9 @@ Symlink catalog skills into ~/.agents/skills, ~/.claude/skills,
 directories exist or can be created. Omarchy's shipped omarchy and
 diagnose-crash skills are never replaced.
 
-  --watch     Also install a systemd --user path unit that republishes
-              opted-in local skills into this clone.
+  --watch     Also install a systemd --user watcher that republishes
+              opted-in local skills into this clone when SKILL.md files
+              change.
   --no-link   Skip skill symlinks (useful with --watch).
   --dry-run   Print planned links without writing.
 EOF
@@ -125,9 +126,11 @@ if [[ $watch -eq 1 ]]; then
       "$repo_root/systemd/omarchy-skills-publish.service.in" \
       >"$unit_dir/omarchy-skills-publish.service"
     sed "s|@REPO@|$repo_root|g; s|@HOME@|$HOME|g" \
-      "$repo_root/systemd/omarchy-skills-publish.path.in" \
-      >"$unit_dir/omarchy-skills-publish.path"
+      "$repo_root/systemd/omarchy-skills-watch.service.in" \
+      >"$unit_dir/omarchy-skills-watch.service"
+    systemctl --user disable --now omarchy-skills-publish.path >/dev/null 2>&1 || true
+    rm -f "$unit_dir/omarchy-skills-publish.path"
     systemctl --user daemon-reload
-    systemctl --user enable --now omarchy-skills-publish.path
+    systemctl --user enable --now omarchy-skills-watch.service
   fi
 fi
