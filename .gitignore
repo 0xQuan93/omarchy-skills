@@ -1,0 +1,6 @@
+.local/
+__pycache__/
+*.pyc
+.systemd-user/
+*.egg-info/
+.venv/

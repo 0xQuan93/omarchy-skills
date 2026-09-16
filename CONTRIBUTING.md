@@ -1,0 +1,35 @@
+# Contributing
+
+This catalog is generated from opted-in local skills. Do not hand-edit files
+under `skills/` unless you are fixing a sanitizer bug; they will be overwritten
+on the next publish.
+
+## Add a skill
+
+1. Write `SKILL.md` with YAML frontmatter (`name`, `description`).
+2. Put `catalog: public` in that frontmatter only if other Omarchy users can
+   follow the workflow on their machine.
+3. Keep secrets, tokens, companion-overlay internals, and memory-vault rules
+   out of the file.
+4. From this clone, run `python3 scripts/publish.py --commit --push`.
+
+Never-publish names: `shared-memory`, `zephyr-local`. Vendor trees under
+`/usr/share/` are skipped even when marked public.
+
+## What the publisher changes
+
+- `$HOME` becomes `~`
+- Markdown links into `sessions/` or `Agent-Memory/sessions/` keep their link
+  text and lose the URL
+- A short list of first-person machine phrases is generalized
+- Leftover `/home/...` paths, GitHub tokens, or private keys fail the run
+
+Handwritten journal entries belong in the learning-log section of
+`JOURNAL.md`. The catalog-history block between HTML comments is generated.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 scripts/publish.py --check
+```

@@ -1,0 +1,10 @@
+[Unit]
+Description=Publish opted-in Omarchy agent skills to the public catalog clone
+After=default.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=/usr/bin/python3 @REPO@/scripts/publish.py --commit --push
+Nice=10

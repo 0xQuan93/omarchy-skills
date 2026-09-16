@@ -1,0 +1,14 @@
+[Unit]
+Description=Watch local agent skills and refresh the public Omarchy catalog
+
+[Path]
+PathChanged=@HOME@/Work/Agent-Memory/skills
+PathChanged=@HOME@/Work/.grok/skills
+PathModified=@HOME@/Work/Agent-Memory/skills
+PathModified=@HOME@/Work/.grok/skills
+Unit=omarchy-skills-publish.service
+TriggerLimitIntervalSec=60
+TriggerLimitBurst=4
+
+[Install]
+WantedBy=default.target

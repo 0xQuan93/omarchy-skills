@@ -1,0 +1,30 @@
+{
+  "repository": "omarchy-skills",
+  "generated": "2026-09-16T07:39:33Z",
+  "skills": [
+    {
+      "name": "local-data-art",
+      "description": "Turn measured data into explicitly artistic visuals and local-model prose for Omarchy desktop tools, while retaining source timestamps and uncertainty. Use for data-inspired creative features, not scientific analysis or predictions.",
+      "path": "skills/local-data-art/SKILL.md",
+      "added": "2026-09-16",
+      "updated": "2026-09-16",
+      "sha256": "9a3e48a2fd1d8b8c1993164e7617a69a7ca61bfb3d12b0f80159e66029c528bc"
+    },
+    {
+      "name": "omarchy-native-desktop",
+      "description": "Build or refine Omarchy desktop widgets with native Omarchy components and unified theme styling. Use for Omarchy shell UI work; not generic websites or packaged Omarchy source development.",
+      "path": "skills/omarchy-native-desktop/SKILL.md",
+      "added": "2026-09-16",
+      "updated": "2026-09-16",
+      "sha256": "37209b6a89f85b4a269a7c4d7f7c36de29d1c8818a9e2804dd28f08ef7f788d9"
+    },
+    {
+      "name": "omarchy-skill-catalog",
+      "description": "Publish and update the public Omarchy skills catalog whenever a reusable agent skill is created or edited. Use when creating a new skill, adding catalog: public, publishing Omarchy skills, updating the skills journal, or running /omarchy-skill-catalog. Triggers: new skill, create skill, publish skill, omarchy-skills repo, skill catalog, portfolio of skills.",
+      "path": "skills/omarchy-skill-catalog/SKILL.md",
+      "added": "2026-09-16",
+      "updated": "2026-09-16",
+      "sha256": "ca6acc093b6eb2b3475a739b2e9f6485309428fd6cbd02fa4cd86475aaff1855"
+    }
+  ]
+}
