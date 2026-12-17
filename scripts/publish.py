@@ -274,6 +274,14 @@ def skill_entry(name: str, dest_dir: Path, previous: dict) -> dict:
     }
 
 
+def marked_block_inner(text: str, start: str, end: str) -> str:
+    if start not in text or end not in text:
+        raise PublishError(f"missing markers {start} / {end}")
+    _before, rest = text.split(start, 1)
+    inner, _after = rest.split(end, 1)
+    return inner.strip("\n")
+
+
 def replace_marked_block(text: str, start: str, end: str, inner: str) -> str:
     if start not in text or end not in text:
         raise PublishError(f"missing markers {start} / {end}")
@@ -380,6 +388,19 @@ def acquire_lock() -> int:
     return fd
 
 
+def iter_committed_skill_dirs(paths: CatalogPaths) -> list[Path]:
+    if not paths.skills.is_dir():
+        raise PublishError("skills/ is missing")
+    return sorted(
+        [
+            child
+            for child in paths.skills.iterdir()
+            if child.is_dir() and (child / "SKILL.md").is_file()
+        ],
+        key=lambda item: item.name,
+    )
+
+
 def scan_catalog_tree(paths: CatalogPaths) -> None:
     if not paths.skills.is_dir():
         raise PublishError("skills/ is missing")
@@ -398,8 +419,83 @@ def scan_catalog_tree(paths: CatalogPaths) -> None:
         name = path.parent.name
         if name in NEVER_PUBLISH:
             raise PublishError(f"never-publish skill committed: {name}")
-        if frontmatter.get("name") and frontmatter["name"] != name:
-            raise PublishError(f"{path} name {frontmatter['name']!r} does not match directory")
+        skill_name = (frontmatter.get("name") or "").strip()
+        if not skill_name:
+            raise PublishError(f"{path.relative_to(paths.root)} is missing required frontmatter field 'name'")
+        if skill_name != name:
+            raise PublishError(
+                f"{path.relative_to(paths.root)} name {skill_name!r} does not match directory {name!r}"
+            )
+        description = (frontmatter.get("description") or "").strip()
+        if not description:
+            raise PublishError(
+                f"{path.relative_to(paths.root)} is missing required frontmatter field 'description'"
+            )
+        if frontmatter.get("catalog") != "public":
+            raise PublishError(
+                f"{path.relative_to(paths.root)} must set catalog: public in the committed export"
+            )
+
+
+def check_catalog_consistency(paths: CatalogPaths) -> None:
+    """Validate committed skills, catalog.json, and generated README/JOURNAL blocks."""
+    scan_catalog_tree(paths)
+    skill_dirs = iter_committed_skill_dirs(paths)
+    if not paths.catalog.is_file():
+        raise PublishError("catalog.json is missing")
+    try:
+        catalog = json.loads(paths.catalog.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise PublishError(f"catalog.json is not valid JSON: {exc}") from exc
+    entries = catalog.get("skills")
+    if not isinstance(entries, list):
+        raise PublishError("catalog.json is missing a skills list")
+
+    disk_names = [path.name for path in skill_dirs]
+    catalog_names = [entry.get("name") for entry in entries]
+    if any(not isinstance(name, str) or not name for name in catalog_names):
+        raise PublishError("catalog.json contains a skill entry without a name")
+    if sorted(disk_names) != sorted(catalog_names):
+        raise PublishError(
+            "catalog.json skills do not match skills/: "
+            f"disk={disk_names} catalog={sorted(catalog_names)}"
+        )
+    if catalog_names != sorted(catalog_names):
+        raise PublishError("catalog.json skills must be sorted by name")
+
+    by_name = {entry["name"]: entry for entry in entries}
+    for skill_dir in skill_dirs:
+        name = skill_dir.name
+        entry = by_name[name]
+        text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        frontmatter, _ = split_frontmatter(text)
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        expected_path = f"skills/{name}/SKILL.md"
+        if entry.get("path") != expected_path:
+            raise PublishError(f"catalog.json path for {name} should be {expected_path!r}")
+        if entry.get("sha256") != digest:
+            raise PublishError(f"catalog.json sha256 for {name} does not match skills/{name}/SKILL.md")
+        if entry.get("description", "").strip() != frontmatter.get("description", "").strip():
+            raise PublishError(f"catalog.json description for {name} does not match SKILL.md frontmatter")
+        for field in ("added", "updated"):
+            value = entry.get(field)
+            if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value or ""):
+                raise PublishError(f"catalog.json {field} for {name} must be YYYY-MM-DD")
+
+    if not paths.readme.is_file():
+        raise PublishError("README.md is missing")
+    if not paths.journal.is_file():
+        raise PublishError("JOURNAL.md is missing")
+    expected_table = render_skills_table(entries)
+    actual_table = marked_block_inner(paths.readme.read_text(encoding="utf-8"), SKILLS_MARK_START, SKILLS_MARK_END)
+    if actual_table != expected_table:
+        raise PublishError("README.md catalog table does not match catalog.json; run scripts/publish.py")
+    expected_history = render_history(entries)
+    actual_history = marked_block_inner(
+        paths.journal.read_text(encoding="utf-8"), HISTORY_MARK_START, HISTORY_MARK_END
+    )
+    if actual_history != expected_history:
+        raise PublishError("JOURNAL.md catalog history does not match catalog.json; run scripts/publish.py")
 
 
 def publish(
@@ -494,7 +590,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Scan the committed catalog for private material. Does not read local sources.",
+        help=(
+            "Validate committed skills: frontmatter, secrets, and consistency of "
+            "catalog.json with the README/JOURNAL catalog blocks. Does not read local sources."
+        ),
     )
     return parser.parse_args(argv)
 
@@ -502,7 +601,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     if args.check:
-        scan_catalog_tree(CatalogPaths(REPO_ROOT))
+        try:
+            check_catalog_consistency(CatalogPaths(REPO_ROOT))
+        except PublishError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         print("Catalog check passed.")
         return 0
 

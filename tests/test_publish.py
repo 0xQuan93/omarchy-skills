@@ -151,11 +151,100 @@ class PublishTests(unittest.TestCase):
         leaked = self.paths.skills / "shared-memory"
         leaked.mkdir(parents=True)
         (leaked / "SKILL.md").write_text(
-            "---\nname: shared-memory\ndescription: no\n---\n\nnope\n",
+            "---\nname: shared-memory\ndescription: no\ncatalog: public\n---\n\nnope\n",
             encoding="utf-8",
         )
         with self.assertRaises(publish.PublishError):
             publish.scan_catalog_tree(self.paths)
+
+    def test_check_requires_frontmatter_fields(self) -> None:
+        skill = self.paths.skills / "incomplete"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text(
+            "---\nname: incomplete\ncatalog: public\n---\n\nbody\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(publish.PublishError, "description"):
+            publish.scan_catalog_tree(self.paths)
+
+        (skill / "SKILL.md").write_text(
+            "---\ndescription: Missing name.\ncatalog: public\n---\n\nbody\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(publish.PublishError, "name"):
+            publish.scan_catalog_tree(self.paths)
+
+        (skill / "SKILL.md").write_text(
+            "---\nname: incomplete\ndescription: Not opted in.\n---\n\nbody\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(publish.PublishError, "catalog: public"):
+            publish.scan_catalog_tree(self.paths)
+
+    def test_check_consistency_passes_after_publish(self) -> None:
+        self.write_skill("alpha-skill", "Do the thing.")
+        publish.publish(
+            [self.sources],
+            home=str(self.home),
+            commit=False,
+            push=False,
+            dry_run=False,
+            paths=self.paths,
+        )
+        publish.check_catalog_consistency(self.paths)
+
+    def test_check_rejects_stale_readme_table(self) -> None:
+        self.write_skill("alpha-skill", "Do the thing.")
+        publish.publish(
+            [self.sources],
+            home=str(self.home),
+            commit=False,
+            push=False,
+            dry_run=False,
+            paths=self.paths,
+        )
+        readme = self.paths.readme.read_text(encoding="utf-8")
+        self.paths.readme.write_text(
+            readme.replace("Example alpha-skill skill.", "Wrong summary."),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(publish.PublishError, "README.md catalog table"):
+            publish.check_catalog_consistency(self.paths)
+
+    def test_check_rejects_sha_mismatch(self) -> None:
+        self.write_skill("alpha-skill", "Do the thing.")
+        publish.publish(
+            [self.sources],
+            home=str(self.home),
+            commit=False,
+            push=False,
+            dry_run=False,
+            paths=self.paths,
+        )
+        catalog = json.loads(self.paths.catalog.read_text(encoding="utf-8"))
+        catalog["skills"][0]["sha256"] = "0" * 64
+        self.paths.catalog.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(publish.PublishError, "sha256"):
+            publish.check_catalog_consistency(self.paths)
+
+    def test_check_rejects_orphan_skill_dir(self) -> None:
+        self.write_skill("alpha-skill", "Do the thing.")
+        publish.publish(
+            [self.sources],
+            home=str(self.home),
+            commit=False,
+            push=False,
+            dry_run=False,
+            paths=self.paths,
+        )
+        orphan = self.paths.skills / "orphan-skill"
+        orphan.mkdir()
+        (orphan / "SKILL.md").write_text(
+            "---\nname: orphan-skill\ndescription: Not in catalog.json.\ncatalog: public\n---\n\nbody\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(publish.PublishError, "do not match"):
+            publish.check_catalog_consistency(self.paths)
 
 
 if __name__ == "__main__":
