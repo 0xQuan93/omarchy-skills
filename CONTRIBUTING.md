@@ -35,3 +35,9 @@ Handwritten journal entries belong in the learning-log section of
 python3 -m unittest discover -s tests -v
 python3 scripts/publish.py --check
 ```
+
+`--check` (also run in CI) validates the committed export only: required
+`SKILL.md` frontmatter (`name`, `description`, `catalog: public`), no private
+material, and that `catalog.json` matches `skills/` plus the generated
+`README.md` / `JOURNAL.md` catalog blocks. It does not read local source
+skill directories.
