@@ -32,6 +32,8 @@ Handwritten journal entries belong in the learning-log section of
 ## Tests
 
 ```bash
+bash -n install.sh
+bash -n scripts/watch.sh
 python3 -m unittest discover -s tests -v
 python3 scripts/publish.py --check
 ```
@@ -40,4 +42,5 @@ python3 scripts/publish.py --check
 `SKILL.md` frontmatter (`name`, `description`, `catalog: public`), no private
 material, and that `catalog.json` matches `skills/` plus the generated
 `README.md` / `JOURNAL.md` catalog blocks. It does not read local source
-skill directories.
+skill directories. `tests/test_install.py` exercises `install.sh` against a
+temporary `$HOME` (symlinks, dry-run, protected names, invalid skill slugs).
