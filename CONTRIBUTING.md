@@ -32,7 +32,7 @@ Handwritten journal entries belong in the learning-log section of
 ## Tests
 
 ```bash
-bash -n install.sh scripts/watch.sh
+bash -n install.sh && bash -n scripts/watch.sh
 python3 -m unittest discover -s tests -v
 python3 scripts/publish.py --check
 ```
