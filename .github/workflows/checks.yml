@@ -10,5 +10,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: bash -n install.sh scripts/watch.sh
       - run: python3 -m unittest discover -s tests -v
       - run: python3 scripts/publish.py --check

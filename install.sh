@@ -26,6 +26,11 @@ diagnose-crash skills are never replaced.
 EOF
 }
 
+valid_skill_name() {
+  # Catalog skill dirs are simple slugs; reject path traversal and odd names.
+  [[ $1 =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --watch) watch=1 ;;
@@ -37,6 +42,12 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
+
+if [[ $link_skills -eq 0 && $watch -eq 0 ]]; then
+  echo "nothing to do: --no-link requires --watch" >&2
+  usage >&2
+  exit 2
+fi
 
 if [[ $link_skills -eq 1 && ! -d $skills_root ]]; then
   echo "skills/ is missing in $repo_root" >&2
@@ -61,6 +72,10 @@ if [[ $link_skills -eq 1 ]]; then
     done < <(find "$skills_root" -mindepth 1 -maxdepth 1 -type d | sort)
   else
     for name in "${selected[@]}"; do
+      if ! valid_skill_name "$name"; then
+        echo "invalid skill name: $name" >&2
+        exit 1
+      fi
       if [[ ! -f $skills_root/$name/SKILL.md ]]; then
         echo "unknown skill: $name" >&2
         exit 1
@@ -118,15 +133,21 @@ if [[ ${#skill_dirs[@]} -gt 0 ]]; then
 fi
 
 if [[ $watch -eq 1 ]]; then
+  publish_unit_in="$repo_root/systemd/omarchy-skills-publish.service.in"
+  watch_unit_in="$repo_root/systemd/omarchy-skills-watch.service.in"
+  if [[ ! -f $publish_unit_in || ! -f $watch_unit_in ]]; then
+    echo "systemd unit templates missing under $repo_root/systemd" >&2
+    exit 1
+  fi
   unit_dir="$HOME/.config/systemd/user"
   echo "install watcher units in $unit_dir"
   if [[ $dry_run -eq 0 ]]; then
     mkdir -p "$unit_dir"
     sed "s|@REPO@|$repo_root|g; s|@HOME@|$HOME|g" \
-      "$repo_root/systemd/omarchy-skills-publish.service.in" \
+      "$publish_unit_in" \
       >"$unit_dir/omarchy-skills-publish.service"
     sed "s|@REPO@|$repo_root|g; s|@HOME@|$HOME|g" \
-      "$repo_root/systemd/omarchy-skills-watch.service.in" \
+      "$watch_unit_in" \
       >"$unit_dir/omarchy-skills-watch.service"
     systemctl --user disable --now omarchy-skills-publish.path >/dev/null 2>&1 || true
     rm -f "$unit_dir/omarchy-skills-publish.path"
