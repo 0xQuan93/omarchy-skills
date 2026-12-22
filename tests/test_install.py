@@ -44,6 +44,17 @@ class InstallTests(unittest.TestCase):
     def agent_skill(self, agent_subdir: str, name: str) -> Path:
         return self.home / agent_subdir / name
 
+    def test_shell_scripts_parse(self) -> None:
+        for rel in ("install.sh", "scripts/watch.sh"):
+            result = subprocess.run(
+                ["bash", "-n", str(self.repo / rel)],
+                cwd=self.repo,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, f"{rel}: {result.stderr}")
+
     def test_links_all_catalog_skills(self) -> None:
         result = self.run_install()
         self.assertEqual(result.returncode, 0, result.stderr)
