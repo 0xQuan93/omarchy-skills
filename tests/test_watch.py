@@ -51,6 +51,22 @@ class WatchTests(unittest.TestCase):
         )
         return skill_dir
 
+    def isolated_bin_path(self, names: list[str]) -> str:
+        """Build a PATH dir with only the named executables (no inotifywait)."""
+        bin_dir = Path(self.tmpdir.name) / "isolated-bin"
+        bin_dir.mkdir(exist_ok=True)
+        for name in names:
+            source = shutil.which(name)
+            self.assertIsNotNone(source, f"required executable missing for test isolation: {name}")
+            dest = bin_dir / name
+            if not dest.exists():
+                dest.symlink_to(source)
+        self.assertIsNone(
+            shutil.which("inotifywait", path=str(bin_dir)),
+            "isolated PATH must not expose inotifywait",
+        )
+        return str(bin_dir)
+
     def test_help_exits_zero(self) -> None:
         result = self.run_watch("--help")
         self.assertEqual(result.returncode, 0)
@@ -109,10 +125,10 @@ class WatchTests(unittest.TestCase):
         env = os.environ.copy()
         env["HOME"] = str(self.home)
         env["XDG_STATE_HOME"] = str(self.home / ".local" / "state")
-        # Put an empty dir first on PATH so a real inotifywait cannot be found.
-        empty_bin = Path(self.tmpdir.name) / "empty-bin"
-        empty_bin.mkdir()
-        env["PATH"] = f"{empty_bin}:/usr/bin:/bin"
+        # Controlled PATH: binaries needed before the inotifywait check only.
+        # Do not include /usr/bin:/bin — a real inotifywait would start the
+        # live watcher and hang forever. python3 is resolved via /usr/bin/python3.
+        env["PATH"] = self.isolated_bin_path(["bash", "dirname", "mkdir"])
         result = subprocess.run(
             ["bash", str(self.repo / "scripts" / "watch.sh")],
             cwd=self.repo,
@@ -120,6 +136,7 @@ class WatchTests(unittest.TestCase):
             text=True,
             capture_output=True,
             check=False,
+            timeout=5,
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("inotifywait not found", result.stderr)
