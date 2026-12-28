@@ -85,6 +85,14 @@ To republish whenever a source skill changes:
 That installs a systemd user watcher on `SKILL.md` files under
 `~/Work/Agent-Memory/skills`, `~/Work/.grok/skills`, and `~/.agents/skills`.
 Agents that create a new reusable Omarchy skill should set `catalog: public`
-and run the publisher; the watcher is the automatic fallback.
+and run the publisher; the watcher is the automatic fallback. The live unit
+still commits and pushes; for an offline one-shot refresh of this clone:
+
+```bash
+scripts/watch.sh --once --no-push
+```
+
+`--once` works without `inotify-tools`. The long-running watcher needs
+`inotifywait` and refuses to start without it.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
