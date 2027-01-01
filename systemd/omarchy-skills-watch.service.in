@@ -6,7 +6,7 @@ After=default.target
 Type=simple
 WorkingDirectory=@REPO@
 Environment=GIT_TERMINAL_PROMPT=0
-ExecStart=/usr/bin/bash @REPO@/scripts/watch.sh
+ExecStart=/usr/bin/bash @REPO@/scripts/watch.sh@WATCH_ARGS@
 Restart=on-failure
 RestartSec=5
 Nice=10

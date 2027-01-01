@@ -28,6 +28,14 @@ Install one skill:
 ./install.sh omarchy-native-desktop
 ```
 
+Remove catalog symlinks that point into this clone (never deletes real skill
+trees or foreign links):
+
+```bash
+./install.sh --uninstall
+./install.sh --uninstall omarchy-native-desktop
+```
+
 ## Skills
 
 <!-- catalog:skills:start -->
@@ -85,11 +93,24 @@ To republish whenever a source skill changes:
 That installs a systemd user watcher on `SKILL.md` files under
 `~/Work/Agent-Memory/skills`, `~/Work/.grok/skills`, and `~/.agents/skills`.
 Agents that create a new reusable Omarchy skill should set `catalog: public`
-and run the publisher; the watcher is the automatic fallback. The live unit
-still commits and pushes; for an offline one-shot refresh of this clone:
+and run the publisher; the watcher is the automatic fallback. The default
+live unit commits and pushes. For a local-only watcher that commits without
+network:
+
+```bash
+./install.sh --watch --no-link --no-push
+```
+
+For an offline one-shot refresh of this clone:
 
 ```bash
 scripts/watch.sh --once --no-push
+```
+
+Remove the watcher units (and optionally skill links) with:
+
+```bash
+./install.sh --uninstall --watch --no-link
 ```
 
 `--once` works without `inotify-tools`. The long-running watcher needs
