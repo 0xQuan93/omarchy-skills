@@ -194,6 +194,41 @@ class InstallTests(unittest.TestCase):
             check=check,
         )
 
+    def install_fake_systemctl(self) -> Path:
+        """Install a logging fake systemctl on an isolated PATH; return the log path."""
+        bin_dir = Path(self.isolated_bin_path(
+            ["bash", "dirname", "mkdir", "sed", "rm", "ln", "find", "sort", "readlink", "basename"]
+        ))
+        log_path = Path(self.tmpdir.name) / "systemctl.log"
+        fake = bin_dir / "systemctl"
+        fake.write_text(
+            "#!/usr/bin/env bash\n"
+            f'echo "$*" >>"{log_path}"\n'
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+        self._fake_systemctl_bin = str(bin_dir)
+        self._fake_systemctl_log = log_path
+        return log_path
+
+    def run_install_with_fake_systemctl(
+        self, *args: str, check: bool = True
+    ) -> subprocess.CompletedProcess[str]:
+        if not hasattr(self, "_fake_systemctl_bin"):
+            self.install_fake_systemctl()
+        env = os.environ.copy()
+        env["HOME"] = str(self.home)
+        env["PATH"] = self._fake_systemctl_bin
+        return subprocess.run(
+            ["bash", str(self.repo / "install.sh"), *args],
+            cwd=self.repo,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=check,
+        )
+
     def test_watch_no_push_writes_local_only_units(self) -> None:
         result = self.run_install_without_systemctl("--watch", "--no-link", "--no-push")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
@@ -217,6 +252,28 @@ class InstallTests(unittest.TestCase):
         self.assertIn("scripts/watch.sh\n", watch_unit)
         self.assertNotIn("--no-push", watch_unit)
         self.assertIn("publish.py --commit --push", publish_unit)
+
+    def test_watch_reinstall_restarts_active_unit(self) -> None:
+        # enable --now would leave an already-running watcher on the old
+        # ExecStart; install must restart so --no-push takes effect.
+        log_path = self.install_fake_systemctl()
+        result = self.run_install_with_fake_systemctl("--watch", "--no-link", "--no-push")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertNotIn("systemctl not found", result.stderr)
+        log = log_path.read_text(encoding="utf-8")
+        self.assertIn("--user daemon-reload", log)
+        self.assertIn("--user enable omarchy-skills-watch.service", log)
+        self.assertIn("--user restart omarchy-skills-watch.service", log)
+        self.assertNotIn("enable --now omarchy-skills-watch.service", log)
+        # Restart must come after enable so a newly written unit is loaded.
+        self.assertLess(
+            log.index("--user enable omarchy-skills-watch.service"),
+            log.index("--user restart omarchy-skills-watch.service"),
+        )
+        watch_unit = (
+            self.home / ".config" / "systemd" / "user" / "omarchy-skills-watch.service"
+        ).read_text(encoding="utf-8")
+        self.assertIn("scripts/watch.sh --no-push", watch_unit)
 
     def test_uninstall_removes_catalog_symlinks(self) -> None:
         self.run_install("local-data-art")

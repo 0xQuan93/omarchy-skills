@@ -238,7 +238,11 @@ if [[ $watch -eq 1 ]]; then
         systemctl --user disable --now omarchy-skills-publish.path >/dev/null 2>&1 || true
         rm -f "$unit_dir/omarchy-skills-publish.path"
         systemctl --user daemon-reload
-        systemctl --user enable --now omarchy-skills-watch.service
+        # enable --now does not restart an already-active unit; watch.sh
+        # freezes publish flags at startup, so restart after rewriting the
+        # unit so --no-push / push mode changes take effect immediately.
+        systemctl --user enable omarchy-skills-watch.service
+        systemctl --user restart omarchy-skills-watch.service
       else
         echo "systemctl not found; wrote unit files only" >&2
       fi
